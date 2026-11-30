@@ -19,7 +19,10 @@
 set -euo pipefail
 
 # Configuration
-CHROME_PROFILE="${CHROME_DEV_PROFILE:-$HOME/.chrome-dev-profile}"
+# Chrome for Testing: pinned version, no auto-update, no enterprise Chrome policy.
+CHROME_PROFILE="${CHROME_DEV_PROFILE:-$HOME/.chrome-dev-profile-cft}"
+CHROME_BIN="${CHROME_DEV_BIN:-}"
+CFT_DIR="${CHROME_DEV_CFT_DIR:-$HOME/.local/browsers}"
 DEBUG_PORT="${CHROME_DEBUG_PORT:-9222}"
 DEFAULT_URL="${CHROME_DEV_URL:-http://localhost:5173}"
 PID_FILE="${CHROME_DEV_PID_FILE:-${TMPDIR:-/tmp}/chrome-dev.pid}"
@@ -45,7 +48,9 @@ Usage:
   chrome-dev --status        Check if dev Chrome is running
 
 Environment variables:
-  CHROME_DEV_PROFILE         Profile location (default: ~/.chrome-dev-profile)
+  CHROME_DEV_PROFILE         Profile location (default: ~/.chrome-dev-profile-cft)
+  CHROME_DEV_BIN             Browser binary (default: newest Chrome for Testing in CHROME_DEV_CFT_DIR)
+  CHROME_DEV_CFT_DIR         Chrome for Testing install dir (default: ~/.local/browsers)
   CHROME_DEBUG_PORT          Remote debugging port (default: 9222)
   CHROME_DEV_URL             Default URL (default: http://localhost:5173)
   CHROME_DEV_PID_FILE        PID file (default: $PID_FILE)
@@ -57,6 +62,9 @@ Examples:
   chrome-dev --restart URL   Restart and open URL
   chrome-dev --stop          Stop Chrome when its window has already closed
   CHROME_DEBUG_PORT=9223 chrome-dev
+
+Install or upgrade Chrome for Testing:
+  npx @puppeteer/browsers install chrome@stable --path ~/.local/browsers
 
 EOF
 }
@@ -166,33 +174,28 @@ reset_profile() {
 }
 
 find_chrome() {
-    local chrome_path=""
-    
-    if [[ "$OSTYPE" == "darwin"* ]]; then
-        # macOS
-        chrome_path="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-        if [[ ! -x "$chrome_path" ]]; then
-            echo -e "${RED}✗${NC} Chrome not found at: $chrome_path" >&2
-            exit 1
-        fi
-    elif [[ "$OSTYPE" == "linux-gnu"* ]]; then
-        # Linux - try multiple paths
-        for path in /usr/bin/google-chrome /usr/bin/chromium /usr/bin/chromium-browser; do
-            if [[ -x "$path" ]]; then
-                chrome_path="$path"
-                break
-            fi
-        done
-        if [[ -z "$chrome_path" ]]; then
-            echo -e "${RED}✗${NC} Chrome/Chromium not found" >&2
-            echo -e "   Install with: sudo apt install google-chrome-stable" >&2
-            exit 1
-        fi
+    local chrome_path="" candidate
+
+    if [[ -n "$CHROME_BIN" ]]; then
+        chrome_path="$CHROME_BIN"
     else
-        echo -e "${RED}✗${NC} Unsupported OS: $OSTYPE" >&2
+        # Newest Chrome for Testing installed by @puppeteer/browsers.
+        while IFS= read -r candidate; do
+            [[ -x "$candidate" ]] && chrome_path="$candidate"
+        done < <(
+            printf '%s\n' \
+                "$CFT_DIR"/chrome/*/chrome-mac*/"Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing" \
+                "$CFT_DIR"/chrome/*/chrome-linux64/chrome \
+                | sort -V
+        )
+    fi
+
+    if [[ ! -x "$chrome_path" ]]; then
+        echo -e "${RED}✗${NC} Chrome for Testing not found${chrome_path:+ at: $chrome_path}" >&2
+        echo -e "   Install with: npx @puppeteer/browsers install chrome@stable --path $CFT_DIR" >&2
         exit 1
     fi
-    
+
     echo "$chrome_path"
 }
 
