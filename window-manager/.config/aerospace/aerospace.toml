@@ -190,7 +190,7 @@ cmd-l = ['join-with right', 'mode main']
     9 = [ '3', '2' ]
 
 [[on-window-detected]]
-if.app-id = 'com.google.Chrome'
+if.app-id = 'com.google.chrome.for.testing'
 run = 'move-node-to-workspace 1' # mnemonics W - Web browser
 
 [[on-window-detected]]
