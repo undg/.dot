@@ -21,8 +21,8 @@ sync_repo() (
 	git push || return 1
 )
 
-sync_pissbox() (
-	local repo="$HOME/Code/pissbox"
+sync_for_build() (
+	local repo=$1 status head_before head_after
 	cd "$repo" || return 1
 
 	status=$(git status --porcelain) || return 1
@@ -32,24 +32,40 @@ sync_pissbox() (
 	fi
 
 	printf 'Syncing %s\n' "$repo"
+	head_before=$(git rev-parse HEAD) || return 1
 	git pull --rebase || return 1
+	head_after=$(git rev-parse HEAD) || return 1
+	if [[ "$head_before" == "$head_after" ]]; then
+		printf 'No commits pulled for %s; skipping build\n' "$repo"
+		return 2
+	fi
+)
 
+build_pissbox() (
+	local repo="$HOME/Code/pissbox" status
+	sync_for_build "$repo" || {
+		status=$?
+		if [[ $status -eq 2 ]]; then
+			return 0
+		fi
+		return 1
+	}
+
+	cd "$repo" || return 1
 	make build || return 1
 )
 
-sync_wk() (
-	local repo="$HOME/Code/wk"
-	cd "$repo" || return 1
-
-	status=$(git status --porcelain) || return 1
-	if [[ -n "$status" ]]; then
-		printf 'Working tree not clean in %s; refusing to sync\n' "$repo" >&2
+build_wk() (
+	local repo="$HOME/Code/wk" status
+	sync_for_build "$repo" || {
+		status=$?
+		if [[ $status -eq 2 ]]; then
+			return 0
+		fi
 		return 1
-	fi
+	}
 
-	printf 'Syncing %s\n' "$repo"
-	git pull --rebase || return 1
-
+	cd "$repo" || return 1
 	make install-local || return 1
 )
 
@@ -57,8 +73,8 @@ for repo in "${REPOSITORIES[@]}"; do
 	sync_repo "$repo" || FAILED=1
 done
 
-sync_pissbox || FAILED=1
-sync_wk || FAILED=1
+build_pissbox || FAILED=1
+build_wk || FAILED=1
 
 "$SYNC_ALL" || FAILED=1
 
