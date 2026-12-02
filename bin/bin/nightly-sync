@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+REPOSITORIES=(
+	"$HOME/Obsidian/Personal-Notes"
+	"$HOME/Obsidian/Work-Notes"
+)
+SYNC_ALL="$HOME/bin/sync-all2cm"
+FAILED=0
+
+sync_repo() (
+	local repo=$1
+	cd "$repo" || return 1
+
+	printf 'Syncing %s\n' "$repo"
+	git add -A || return 1
+	if ! git diff --cached --quiet; then
+		git commit -m update || return 1
+	fi
+	git pull --rebase || return 1
+	git push || return 1
+)
+
+sync_pissbox() (
+	local repo="$HOME/Code/pissbox" status
+	cd "$repo" || return 1
+
+	status=$(git status --porcelain) || return 1
+	if [[ -n "$status" ]]; then
+		printf 'Working tree not clean in %s; refusing to sync\n' "$repo" >&2
+		return 1
+	fi
+
+	printf 'Syncing %s\n' "$repo"
+	git pull --rebase || return 1
+
+	make build
+)
+
+for repo in "${REPOSITORIES[@]}"; do
+	sync_repo "$repo" || FAILED=1
+done
+
+sync_pissbox || FAILED=1
+
+"$SYNC_ALL" || FAILED=1
+
+exit "$FAILED"
