@@ -5,7 +5,7 @@ REPOSITORIES=(
 	"$HOME/Obsidian/Personal-Notes"
 	"$HOME/Obsidian/Work-Notes"
 )
-SYNC_ALL="$HOME/bin/sync-all2cm"
+
 FAILED=0
 
 sync_repo() (
@@ -75,7 +75,5 @@ done
 
 build_pissbox || FAILED=1
 build_wk || FAILED=1
-
-"$SYNC_ALL" || FAILED=1
 
 exit "$FAILED"
