@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+if [[ -t 0 ]]; then
+	printf 'Paste Mermaid content, then press Ctrl-D on an empty line to render.\n' >&2
+fi
+
+CONTENT=$(cat)
+printf '%s\n' "$CONTENT" | termaid
