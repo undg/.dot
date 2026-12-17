@@ -49,13 +49,6 @@ else
 	echo "fping is missing"
 fi
 
-if command -v ranger >/dev/null 2>&1; then
-	alias ranger='ranger --choosedir=$HOME/.rangerdir; cd `cat $HOME/.rangerdir`'
-	alias ra="ranger"
-else
-	echo "ranger is missing"
-fi
-
 if command -v trash >/dev/null 2>&1; then
 	alias rmm="trash"
 else
