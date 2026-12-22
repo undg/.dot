@@ -1,6 +1,6 @@
 local M = {
 	'nvim-neo-tree/neo-tree.nvim', -- https://github.com/nvim-neo-tree/neo-tree.nvim
-	branch = 'v2.x',
+	branch = 'v3.x',
 	dependencies = {
 		'MunifTanjim/nui.nvim', -- https://github.com/MunifTanjim/nui.nvim
 	},
@@ -26,28 +26,11 @@ function M.config()
 	--- @diagnostic disable-next-line: duplicate-doc-field
 	---@field destination string
 
-	-- @TODO (undg) 2024-01-11: migrate it from lsp to typescript-tools plugin
-	---@param args FileMovedArgs
-	local function on_file_remove_tsserver(args)
-		local ts_clients = vim.lsp.get_active_clients({ name = 'tsserver' })
-		for _, ts_client in ipairs(ts_clients) do
-			ts_client.request('workspace/executeCommand', {
-				command = '_typescript.applyRenameFile',
-				arguments = {
-					{
-						sourceUri = vim.uri_from_fname(args.source),
-						targetUri = vim.uri_from_fname(args.destination),
-					},
-				},
-			})
-		end
-	end
-
 	---@param args FileMovedArgs
 	local function on_file_remove(args)
-		local ts_clients = vim.lsp.get_active_clients({ name = 'typescript-tools' })
+		local ts_clients = vim.lsp.get_clients({ name = 'typescript-tools' })
 		for _, ts_client in ipairs(ts_clients) do
-			ts_client.request('workspace/executeCommand', {
+			ts_client:request('workspace/executeCommand', {
 				command = '_typescript.applyRenameFile',
 				arguments = {
 					{
@@ -59,16 +42,16 @@ function M.config()
 		end
 	end
 
-	-- Unless you are still migrating, remove the deprecated commands from v1.x
-	vim.cmd([[ let g:neo_tree_remove_legacy_commands = 1 ]])
-
-	-- If you want icons for diagnostic errors, you'll need to define them somewhere:
-	vim.fn.sign_define('DiagnosticSignError', { text = ' ', texthl = 'DiagnosticSignError' })
-	vim.fn.sign_define('DiagnosticSignWarn', { text = ' ', texthl = 'DiagnosticSignWarn' })
-	vim.fn.sign_define('DiagnosticSignInfo', { text = ' ', texthl = 'DiagnosticSignInfo' })
-	vim.fn.sign_define('DiagnosticSignHint', { text = '', texthl = 'DiagnosticSignHint' })
-	-- NOTE: this is changed from v1.x, which used the old style of highlight groups
-	-- in the form "LspDiagnosticsSignWarning"
+	vim.diagnostic.config({
+		signs = {
+			text = {
+				[vim.diagnostic.severity.ERROR] = ' ',
+				[vim.diagnostic.severity.WARN] = ' ',
+				[vim.diagnostic.severity.INFO] = ' ',
+				[vim.diagnostic.severity.HINT] = '',
+			},
+		},
+	})
 
 	neoTree.setup({
 		sort_function = sort,
@@ -86,7 +69,6 @@ function M.config()
 		-- popup_border_style is for input and confirmation dialogs.
 		-- Configuration of floating window is done in the individual source sections.
 		-- "NC" is a special style that works well with NormalNC set
-		close_floats_on_escape_key = true,
 		default_source = 'filesystem',
 		enable_diagnostics = true,
 		enable_git_status = true,
@@ -120,10 +102,9 @@ function M.config()
 			show_scrolled_off_parent_node = false, -- this will replace the tabs with the parent path
 			-- of the top visible node when scrolled down.
 			sources = {                   -- falls back to source_name if nil
-				filesystem = '  Files ',
-				buffers = '  Buffers ',
-				git_status = '  Git ',
-				diagnostics = ' 裂Diagnostics ',
+				{ source = 'filesystem', display_name = '  Files ' },
+				{ source = 'buffers', display_name = '  Buffers ' },
+				{ source = 'git_status', display_name = '  Git ' },
 			},
 			content_layout = 'start', -- only with `tabs_layout` = "equal", "focus"
 			--                start  : |/ 裡 bufname     \/...
@@ -543,7 +524,7 @@ function M.config()
 			--end,
 			group_empty_dirs = false,      -- when true, empty folders will be grouped together
 			search_limit = 50,             -- max number of search results when using filters
-			follow_current_file = true,    -- This will find and focus the file in the active buffer every time
+			follow_current_file = { enabled = true }, -- This will find and focus the file in the active buffer every time
 			-- the current file is changed while the tree is open.
 			hijack_netrw_behavior = 'open_default', -- netrw disabled, opening a directory opens neo-tree
 			-- in whatever position is specified in window.position
@@ -555,7 +536,7 @@ function M.config()
 		},
 		buffers = {
 			bind_to_cwd = true,
-			follow_current_file = true, -- This will find and focus the file in the active buffer every time
+			follow_current_file = { enabled = true }, -- This will find and focus the file in the active buffer every time
 			-- the current file is changed while the tree is open.
 			group_empty_dirs = true, -- when true, empty directories will be grouped together
 			window = {
