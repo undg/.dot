@@ -56,6 +56,14 @@
         "--redact-network-headers",
         "--slim"
       ]
+    },
+    "solidcraft": {
+      "command": [
+        "/usr/bin/solidcraft-cli",
+        "mcp"
+      ],
+      "enabled": true,
+      "type": "local"
     }
   },
   "plugin": [
