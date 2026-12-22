@@ -111,14 +111,7 @@ function M.config()
 	-- Telescope
 	Keymap.normal("<leader>bt", ":Telescope buffers<CR>", { desc = "Show buffers in Telescope" })
 
-	-- which-key groups
-	local wkey_ok, wk = pcall(require, "which-key")
-	if wkey_ok then
-		wk.add({
-			{ "<leader>b", group = "Buffer" },
-			{ "<leader>bd", group = "Buffer Close" },
-		})
-	end
+	-- Buffer groups are registered by the vim-bbye dependency.
 end
 
 return M
