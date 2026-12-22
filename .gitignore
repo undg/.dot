@@ -32,3 +32,8 @@ git/.config/gh/hosts.yml
 
 !AGENTS.md
 !.opencode/
+
+# pissbox and work trees
+.wk/
+.wk.toml
+.pissbox.toml
