@@ -10,8 +10,9 @@ return {
 		"saadparwaiz1/cmp_luasnip",
 		{
 			"L3MON4D3/LuaSnip",
-			-- follow latest release.
-			version = "v2.*", -- Replace <CurrentMajor> by the latest released major (first number of latest release)
+			-- v2.5.0 predates upstream fixes for Neovim 0.13 API deprecations.
+			version = false,
+			branch = "master",
 			-- install jsregexp (optional!).
 			build = "make install_jsregexp",
 			dependencies = { "rafamadriz/friendly-snippets" },
