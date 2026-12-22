@@ -21,7 +21,7 @@ return {
 					return vim.fs.dirname(git_dir)
 				end
 
-				return vim.loop.cwd()
+				return vim.uv.cwd()
 			end
 
 			local function setup_js_debug_adapters()
@@ -169,12 +169,7 @@ return {
 				local function resolve_direct_path()
 					local mason_path = vim.fn.stdpath("data") ..
 						"/mason/packages/js-debug-adapter/js-debug/src/dapDebugServer.js"
-					local stat = nil
-					if vim.uv and vim.uv.fs_stat then
-						stat = vim.uv.fs_stat(mason_path)
-					elseif vim.loop and vim.loop.fs_stat then
-						stat = vim.loop.fs_stat(mason_path)
-					end
+					local stat = vim.uv.fs_stat(mason_path)
 
 					if stat then
 						return mason_path
